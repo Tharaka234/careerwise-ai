@@ -32,6 +32,9 @@ class NotificationTypes {
 
   // ---- Admin --------------------------------------------------------
   static const String flaggedPost = 'flagged_post';
+  // ---- Report review ------------------------------------------------
+  static const String reportReviewed = 'report_reviewed';
+  static const String reportResolved = 'report_resolved';
 
   // ---- Everyone -----------------------------------------------------
   static const String announcement = 'announcement';

@@ -2,8 +2,8 @@
 
 import 'package:flutter/material.dart';
 
-import 'package:careerwise_sample/model/job.dart';
-import 'package:careerwise_sample/services/job_service.dart';
+import 'package:careerwise_ai/model/job.dart';
+import 'package:careerwise_ai/services/job_service.dart';
 
 import 'admin_profile_screen.dart';
 import 'job_details_screen.dart';

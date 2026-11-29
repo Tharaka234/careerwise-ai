@@ -1,3 +1,4 @@
+
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
@@ -10,21 +11,22 @@ enum PushResult {
   /// FCM accepted the message.
   sent,
 
-  /// The device token is dead (app uninstalled / token rotated). Remove it.
+  /// The device token is dead.
   invalidToken,
 
-  /// Network / permission / payload problem. See the debug console.
+  /// Network, permission or payload problem.
   failed,
 
-  /// assets/config/service_account.json is missing or still the placeholder.
+  /// Push sending is not configured.
   notConfigured,
 }
-
 
 class PushSender {
   PushSender._();
 
-  static const String _assetPath = 'assets/config/service_account.json';
+  static const String _assetPath =
+      'assets/config/service_account.json';
+
   static const List<String> _scopes = [
     'https://www.googleapis.com/auth/firebase.messaging',
   ];
@@ -33,8 +35,10 @@ class PushSender {
   static String? _projectId;
   static bool _setupFailed = false;
 
+  // =========================================================
+  // PUBLIC API
+  // =========================================================
 
-  // Public API
   static Future<PushResult> sendToToken({
     required String token,
     required String title,
@@ -70,7 +74,11 @@ class PushSender {
       ),
     );
   }
-  // Internals
+
+  // =========================================================
+  // BUILD FCM MESSAGE
+  // =========================================================
+
   static Map<String, dynamic> _buildMessage({
     String? token,
     String? topic,
@@ -79,7 +87,6 @@ class PushSender {
     required Map<String, String> data,
     required bool dataOnly,
   }) {
-
     final payload = <String, String>{
       ...data,
       'title': title,
@@ -87,10 +94,17 @@ class PushSender {
     };
 
     return {
-      if (token != null) 'token': token,
-      if (topic != null) 'topic': topic,
-      if (!dataOnly) 'notification': {'title': title, 'body': body},
+      'token': ?token,
+      'topic': ?topic,
+
+      if (!dataOnly)
+        'notification': {
+          'title': title,
+          'body': body,
+        },
+
       'data': payload,
+
       'android': {
         'priority': 'HIGH',
         if (!dataOnly)
@@ -99,17 +113,29 @@ class PushSender {
             'sound': 'default',
           },
       },
+
       'apns': {
-        'headers': {'apns-priority': '10'},
+        'headers': {
+          'apns-priority': '10',
+        },
         'payload': {
-          'aps': {'sound': 'default'},
+          'aps': {
+            'sound': 'default',
+          },
         },
       },
     };
   }
 
+  // =========================================================
+  // INITIALIZE AUTH CLIENT
+  // =========================================================
+
   static Future<bool> _ensureReady() async {
-    if (_client != null && _projectId != null) return true;
+    if (_client != null && _projectId != null) {
+      return true;
+    }
+
     if (_setupFailed) return false;
 
     try {
@@ -117,30 +143,43 @@ class PushSender {
       final json = jsonDecode(raw) as Map<String, dynamic>;
 
       final privateKey = json['private_key']?.toString() ?? '';
+
       if (!privateKey.startsWith('-----BEGIN')) {
         debugPrint(
           'PushSender: $_assetPath is still the placeholder. '
-              'Push sending is disabled until you paste your service-account key.',
+              'Push sending is not configured.',
         );
+
         _setupFailed = true;
         return false;
       }
 
       _projectId = json['project_id']?.toString();
+
       _client = await clientViaServiceAccount(
         ServiceAccountCredentials.fromJson(json),
         _scopes,
       );
+
       return _projectId != null;
     } catch (e) {
       debugPrint('PushSender setup error: $e');
+
       _setupFailed = true;
       return false;
     }
   }
 
-  static Future<PushResult> _send(Map<String, dynamic> message) async {
-    if (!await _ensureReady()) return PushResult.notConfigured;
+  // =========================================================
+  // SEND FCM MESSAGE
+  // =========================================================
+
+  static Future<PushResult> _send(
+      Map<String, dynamic> message,
+      ) async {
+    if (!await _ensureReady()) {
+      return PushResult.notConfigured;
+    }
 
     final url = Uri.parse(
       'https://fcm.googleapis.com/v1/projects/$_projectId/messages:send',
@@ -149,25 +188,37 @@ class PushSender {
     try {
       final response = await _client!.post(
         url,
-        headers: {'Content-Type': 'application/json'},
-        body: jsonEncode({'message': message}),
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: jsonEncode({
+          'message': message,
+        }),
       );
 
-      if (response.statusCode == 200) return PushResult.sent;
+      if (response.statusCode == 200) {
+        return PushResult.sent;
+      }
 
       final body = response.body;
-      final tokenIsDead = response.statusCode == 404 ||
-          body.contains('UNREGISTERED') ||
-          body.contains('not a valid FCM registration token');
+
+      final tokenIsDead =
+          response.statusCode == 404 ||
+              body.contains('UNREGISTERED') ||
+              body.contains('not a valid FCM registration token');
 
       if (message.containsKey('token') && tokenIsDead) {
         return PushResult.invalidToken;
       }
 
-      debugPrint('FCM send failed (${response.statusCode}): $body');
+      debugPrint(
+        'FCM send failed (${response.statusCode}): $body',
+      );
+
       return PushResult.failed;
     } catch (e) {
       debugPrint('FCM send error: $e');
+
       return PushResult.failed;
     }
   }

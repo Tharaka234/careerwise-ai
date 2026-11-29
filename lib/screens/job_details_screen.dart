@@ -4,9 +4,10 @@ import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 
-import 'package:careerwise_sample/model/job.dart';
+import 'package:careerwise_ai/model/job.dart';
 
 import 'admin_profile_screen.dart';
+import 'package:careerwise_ai/services/report_service.dart';
 
 class _JobDetailsColors {
   final bool isDark;
@@ -80,6 +81,7 @@ class _JobDetailsScreenState extends State<JobDetailsScreen> {
   Color get border => _colors.border;
   Color get cardBg => _colors.cardBg;
 
+  bool isReporting = false;
   bool isApplying = false;
   bool hasApplied = false;
   bool isChecking = true;
@@ -218,6 +220,67 @@ class _JobDetailsScreenState extends State<JobDetailsScreen> {
       );
   }
 
+  // Report an inappropriate or suspicious job advertisement.
+  Future<void> _reportJob() async {
+    if (isReporting) return;
+    if (FirebaseAuth.instance.currentUser == null) {
+      _showSnackBar('Please log in to report a job.', error: true);
+      return;
+    }
+
+    setState(() => isReporting = true);
+    try {
+      final reason = await showDialog<String>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          scrollable: true,
+          backgroundColor: cardBg,
+          insetPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+          title: Text('Report Job', style: TextStyle(color: dark)),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text('Select a reason to submit your report.',
+                  style: TextStyle(color: muted)),
+              const SizedBox(height: 12),
+              for (final reason in ReportService.reasons)
+                OutlinedButton(
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: dark,
+                    side: BorderSide(color: border),
+                  ),
+                  onPressed: () => Navigator.pop(dialogContext, reason),
+                  child: Text(reason, textAlign: TextAlign.center),
+                ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext),
+              child: Text('Cancel', style: TextStyle(color: muted)),
+            ),
+          ],
+        ),
+      );
+      if (!mounted || reason == null) return;
+      await ReportService.reportJob(
+        jobId: widget.job.id,
+        jobTitle: widget.job.title,
+        reason: reason,
+      );
+      if (!mounted) return;
+      _showSnackBar('Report submitted successfully.');
+    } catch (e) {
+      debugPrint('Report job error: $e');
+      if (mounted) {
+        _showSnackBar('Could not submit report. Please try again.', error: true);
+      }
+    } finally {
+      if (mounted) setState(() => isReporting = false);
+    }
+  }
+
   //Add Step 3: implement application confirmation modal bottom sheet
 
   Future<void> _confirmApplication() async {
@@ -236,117 +299,119 @@ class _JobDetailsScreenState extends State<JobDetailsScreen> {
       isScrollControlled: true,
       builder: (sheetContext) {
         return SafeArea(
-          child: Container(
-            margin: const EdgeInsets.all(10),
-            padding: const EdgeInsets.fromLTRB(22, 12, 22, 24),
-            decoration: BoxDecoration(
-              color: cardBg,
-              borderRadius: BorderRadius.circular(28),
-              border: Border.all(color: border),
-            ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Container(
-                  width: 42,
-                  height: 5,
-                  decoration: BoxDecoration(
-                    color: border,
-                    borderRadius: BorderRadius.circular(20),
+          child: SingleChildScrollView(
+            child: Container(
+              margin: const EdgeInsets.all(10),
+              padding: const EdgeInsets.fromLTRB(22, 12, 22, 24),
+              decoration: BoxDecoration(
+                color: cardBg,
+                borderRadius: BorderRadius.circular(28),
+                border: Border.all(color: border),
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Container(
+                    width: 42,
+                    height: 5,
+                    decoration: BoxDecoration(
+                      color: border,
+                      borderRadius: BorderRadius.circular(20),
+                    ),
                   ),
-                ),
-                const SizedBox(height: 24),
-                Container(
-                  width: 72,
-                  height: 72,
-                  decoration: BoxDecoration(
-                    color: _colors.isDark
-                        ? const Color(0x3310B981)
-                        : const Color(0xFFECFDF5),
-                    borderRadius: BorderRadius.circular(23),
+                  const SizedBox(height: 24),
+                  Container(
+                    width: 72,
+                    height: 72,
+                    decoration: BoxDecoration(
+                      color: _colors.isDark
+                          ? const Color(0x3310B981)
+                          : const Color(0xFFECFDF5),
+                      borderRadius: BorderRadius.circular(23),
+                    ),
+                    child: Icon(Icons.send_rounded, color: primary, size: 31),
                   ),
-                  child: Icon(Icons.send_rounded, color: primary, size: 31),
-                ),
-                const SizedBox(height: 18),
-                Text(
-                  'Ready to apply?',
-                  style: TextStyle(
-                    color: dark,
-                    fontSize: 22,
-                    fontWeight: FontWeight.w800,
+                  const SizedBox(height: 18),
+                  Text(
+                    'Ready to apply?',
+                    style: TextStyle(
+                      color: dark,
+                      fontSize: 22,
+                      fontWeight: FontWeight.w800,
+                    ),
                   ),
-                ),
-                const SizedBox(height: 9),
-                Text(
-                  'You are about to submit your application for this opportunity.',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(color: muted, fontSize: 13, height: 1.5),
-                ),
-                const SizedBox(height: 18),
-                Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.all(16),
-                  decoration: BoxDecoration(
-                    color: background,
-                    borderRadius: BorderRadius.circular(16),
-                    border: Border.all(color: border),
+                  const SizedBox(height: 9),
+                  Text(
+                    'You are about to submit your application for this opportunity.',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(color: muted, fontSize: 13, height: 1.5),
                   ),
-                  child: Column(
+                  const SizedBox(height: 18),
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(16),
+                    decoration: BoxDecoration(
+                      color: background,
+                      borderRadius: BorderRadius.circular(16),
+                      border: Border.all(color: border),
+                    ),
+                    child: Column(
+                      children: [
+                        Text(
+                          widget.job.title,
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            color: dark,
+                            fontWeight: FontWeight.w800,
+                            fontSize: 15,
+                          ),
+                        ),
+                        const SizedBox(height: 6),
+                        Text(
+                          widget.job.company,
+                          textAlign: TextAlign.center,
+                          style: TextStyle(color: muted, fontSize: 12),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 21),
+                  Row(
                     children: [
-                      Text(
-                        widget.job.title,
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                          color: dark,
-                          fontWeight: FontWeight.w800,
-                          fontSize: 15,
+                      Expanded(
+                        child: OutlinedButton(
+                          onPressed: () => Navigator.pop(sheetContext, false),
+                          style: OutlinedButton.styleFrom(
+                            minimumSize: const Size(0, 52),
+                            foregroundColor: dark,
+                            side: BorderSide(color: border),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(15),
+                            ),
+                          ),
+                          child: const Text('Cancel'),
                         ),
                       ),
-                      const SizedBox(height: 6),
-                      Text(
-                        widget.job.company,
-                        textAlign: TextAlign.center,
-                        style: TextStyle(color: muted, fontSize: 12),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: ElevatedButton(
+                          onPressed: () => Navigator.pop(sheetContext, true),
+                          style: ElevatedButton.styleFrom(
+                            minimumSize: const Size(0, 52),
+                            backgroundColor: primary,
+                            foregroundColor: Colors.white,
+                            elevation: 0,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(15),
+                            ),
+                          ),
+                          child: const Text('Confirm Apply'),
+                        ),
                       ),
                     ],
                   ),
-                ),
-                const SizedBox(height: 21),
-                Row(
-                  children: [
-                    Expanded(
-                      child: OutlinedButton(
-                        onPressed: () => Navigator.pop(sheetContext, false),
-                        style: OutlinedButton.styleFrom(
-                          minimumSize: const Size(0, 52),
-                          foregroundColor: dark,
-                          side: BorderSide(color: border),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(15),
-                          ),
-                        ),
-                        child: const Text('Cancel'),
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: ElevatedButton(
-                        onPressed: () => Navigator.pop(sheetContext, true),
-                        style: ElevatedButton.styleFrom(
-                          minimumSize: const Size(0, 52),
-                          backgroundColor: primary,
-                          foregroundColor: Colors.white,
-                          elevation: 0,
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(15),
-                          ),
-                        ),
-                        child: const Text('Confirm Apply'),
-                      ),
-                    ),
-                  ],
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         );
@@ -391,6 +456,17 @@ class _JobDetailsScreenState extends State<JobDetailsScreen> {
             ),
             centerTitle: true,
             actions: [
+              IconButton(
+                tooltip: 'Report Job',
+                onPressed: isReporting ? null : _reportJob,
+                icon: isReporting
+                    ? SizedBox(
+                  width: 20,
+                  height: 20,
+                  child: CircularProgressIndicator(strokeWidth: 2, color: primary),
+                )
+                    : const Icon(Icons.flag_outlined, color: Color(0xFFEF4444)),
+              ),
               Padding(
                 padding: const EdgeInsets.only(right: 17),
                 child: Container(
@@ -715,13 +791,13 @@ class _JobDetailsScreenState extends State<JobDetailsScreen> {
   }
 
   Widget _infoCard(
-    IconData icon,
-    String label,
-    String value,
-    Color iconBg,
-    Color iconColor, {
-    bool horizontal = false,
-  }) {
+      IconData icon,
+      String label,
+      String value,
+      Color iconBg,
+      Color iconColor, {
+        bool horizontal = false,
+      }) {
     final iconBox = Container(
       width: 45,
       height: 45,
@@ -773,16 +849,16 @@ class _JobDetailsScreenState extends State<JobDetailsScreen> {
       ),
       child: horizontal
           ? Row(
-              children: [
-                iconBox,
-                const SizedBox(width: 14),
-                Expanded(child: textContent),
-              ],
-            )
+        children: [
+          iconBox,
+          const SizedBox(width: 14),
+          Expanded(child: textContent),
+        ],
+      )
           : Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [iconBox, const SizedBox(height: 14), textContent],
-            ),
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [iconBox, const SizedBox(height: 14), textContent],
+      ),
     );
   }
 
@@ -918,12 +994,12 @@ class _JobDetailsScreenState extends State<JobDetailsScreen> {
   }
 
   Widget _noticeCard(
-    IconData icon,
-    String label,
-    String subtitle,
-    Color cardColor,
-    Color iconColor,
-  ) {
+      IconData icon,
+      String label,
+      String subtitle,
+      Color cardColor,
+      Color iconColor,
+      ) {
     return Container(
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
@@ -988,10 +1064,10 @@ class _JobDetailsScreenState extends State<JobDetailsScreen> {
               height: 56,
               child: ElevatedButton.icon(
                 onPressed:
-                    isApplying ||
-                        isChecking ||
-                        hasApplied ||
-                        statusError != null
+                isApplying ||
+                    isChecking ||
+                    hasApplied ||
+                    statusError != null
                     ? null
                     : _confirmApplication,
                 style: ElevatedButton.styleFrom(
@@ -999,18 +1075,18 @@ class _JobDetailsScreenState extends State<JobDetailsScreen> {
                   foregroundColor: Colors.white,
                   disabledBackgroundColor: hasApplied
                       ? (_colors.isDark
-                            ? const Color(0x3310B981)
-                            : const Color(0xFFDCFCE7))
+                      ? const Color(0x3310B981)
+                      : const Color(0xFFDCFCE7))
                       : (_colors.isDark
-                            ? const Color(0xFF1E293B)
-                            : const Color(0xFFE2E8F0)),
+                      ? const Color(0xFF1E293B)
+                      : const Color(0xFFE2E8F0)),
                   disabledForegroundColor: hasApplied
                       ? (_colors.isDark
-                            ? const Color(0xFF34D399)
-                            : const Color(0xFF047857))
+                      ? const Color(0xFF34D399)
+                      : const Color(0xFF047857))
                       : (_colors.isDark
-                            ? const Color(0xFF64748B)
-                            : const Color(0xFF64748B)),
+                      ? const Color(0xFF64748B)
+                      : const Color(0xFF64748B)),
                   elevation: 0,
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(17),
@@ -1018,19 +1094,19 @@ class _JobDetailsScreenState extends State<JobDetailsScreen> {
                 ),
                 icon: isChecking || isApplying
                     ? const SizedBox(
-                        width: 19,
-                        height: 19,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2,
-                          color: Colors.white,
-                        ),
-                      )
+                  width: 19,
+                  height: 19,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    color: Colors.white,
+                  ),
+                )
                     : Icon(
-                        hasApplied
-                            ? Icons.check_circle_rounded
-                            : Icons.send_rounded,
-                        size: 20,
-                      ),
+                  hasApplied
+                      ? Icons.check_circle_rounded
+                      : Icons.send_rounded,
+                  size: 20,
+                ),
                 label: Text(
                   isChecking
                       ? 'Checking Application...'

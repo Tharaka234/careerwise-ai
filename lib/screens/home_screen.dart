@@ -4,8 +4,8 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 
-import 'package:careerwise_sample/model/job.dart';
-import 'package:careerwise_sample/services/job_service.dart';
+import 'package:careerwise_ai/model/job.dart';
+import 'package:careerwise_ai/services/job_service.dart';
 
 import 'admin_profile_screen.dart';
 import 'job_details_screen.dart';
@@ -62,7 +62,7 @@ class HomeScreen extends StatelessWidget {
         : 'Career Explorer';
 
     final String initial =
-        userName.isNotEmpty ? userName[0].toUpperCase() : 'C';
+    userName.isNotEmpty ? userName[0].toUpperCase() : 'C';
 
     return ValueListenableBuilder<bool>(
       valueListenable: AdminThemeManager.isDarkMode,
@@ -128,10 +128,10 @@ class HomeScreen extends StatelessWidget {
   // Add HEADER
 
   Widget _buildHeader(
-    BuildContext context,
-    String initial,
-    _HomeColors colors,
-  ) {
+      BuildContext context,
+      String initial,
+      _HomeColors colors,
+      ) {
     return Row(
       children: [
         // App Logo Icon
@@ -221,21 +221,21 @@ class HomeScreen extends StatelessWidget {
               },
               child: colors.isDark
                   ? const Icon(
-                      Icons.wb_sunny_rounded,
-                      key: ValueKey('dark_icon'),
-                      color: Color(0xFFFDE047),
-                      size: 21,
-                    )
+                Icons.wb_sunny_rounded,
+                key: ValueKey('dark_icon'),
+                color: Color(0xFFFDE047),
+                size: 21,
+              )
                   : Icon(
-                      Icons.nightlight_round,
-                      key: const ValueKey('light_icon'),
-                      color: colors.primary,
-                      size: 21,
-                    ),
+                Icons.nightlight_round,
+                key: const ValueKey('light_icon'),
+                color: colors.primary,
+                size: 21,
+              ),
             ),
             onPressed: () {
               AdminThemeManager.isDarkMode.value =
-                  !AdminThemeManager.isDarkMode.value;
+              !AdminThemeManager.isDarkMode.value;
             },
           ),
         ),
@@ -315,10 +315,10 @@ class HomeScreen extends StatelessWidget {
   static const String _heroImage = 'assets/images/hero_student.jpg';
 
   Widget _buildHero(
-    BuildContext context,
-    String userName,
-    _HomeColors colors,
-  ) {
+      BuildContext context,
+      String userName,
+      _HomeColors colors,
+      ) {
     return LayoutBuilder(
       builder: (context, constraints) {
         final double w = constraints.maxWidth;
@@ -337,15 +337,15 @@ class HomeScreen extends StatelessWidget {
             gradient: LinearGradient(
               colors: colors.isDark
                   ? const [
-                      Color(0xFF064E3B),
-                      Color(0xFF047857),
-                      Color(0xFF065F46),
-                    ]
+                Color(0xFF064E3B),
+                Color(0xFF047857),
+                Color(0xFF065F46),
+              ]
                   : const [
-                      Color(0xFFE6F9EE),
-                      Color(0xFFD1FAE5),
-                      Color(0xFFA7F3D0),
-                    ],
+                Color(0xFFE6F9EE),
+                Color(0xFFD1FAE5),
+                Color(0xFFA7F3D0),
+              ],
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
             ),
@@ -498,10 +498,10 @@ class HomeScreen extends StatelessWidget {
   // SECTION TITLE
 
   Widget _buildSectionTitle(
-    String title,
-    _HomeColors colors, {
-    String? trailing,
-  }) {
+      String title,
+      _HomeColors colors, {
+        String? trailing,
+      }) {
     return Row(
       children: [
         Column(
@@ -629,9 +629,9 @@ class HomeScreen extends StatelessWidget {
   // INTERVIEW HISTORY CARD - DARK / LIGHT THEME
 
   Widget _buildInterviewHistoryCard(
-    BuildContext context,
-    _HomeColors colors,
-  ) {
+      BuildContext context,
+      _HomeColors colors,
+      ) {
     return Container(
       width: double.infinity,
       decoration: BoxDecoration(
@@ -723,14 +723,14 @@ class HomeScreen extends StatelessWidget {
   }
 
   Widget _quickAction(
-    BuildContext context, {
-    required IconData icon,
-    required String title,
-    required String subtitle,
-    required Color color,
-    required Widget page,
-    required _HomeColors colors,
-  }) {
+      BuildContext context, {
+        required IconData icon,
+        required String title,
+        required String subtitle,
+        required Color color,
+        required Widget page,
+        required _HomeColors colors,
+      }) {
     return Container(
       decoration: BoxDecoration(
         color: colors.cardBg,
@@ -904,9 +904,9 @@ class HomeScreen extends StatelessWidget {
         }
 
         final data = latest.data() as Map<String, dynamic>;
-        final career = _getCareerFromRecommendation(data['recommendation']);
+        final careers = _getCareersFromRecommendation(data['recommendation']);
 
-        if (career == null || career.isEmpty) {
+        if (careers.isEmpty) {
           return _messageCard(
             'Complete the AI Career Advisor to discover jobs that match your career path.',
             colors,
@@ -914,7 +914,7 @@ class HomeScreen extends StatelessWidget {
         }
 
         return StreamBuilder<List<Job>>(
-          stream: JobService().getRelatedJobs(career),
+          stream: JobService().getRelatedJobsForCareers(careers),
           builder: (context, jobSnap) {
             if (jobSnap.connectionState == ConnectionState.waiting) {
               return _buildLoading(colors);
@@ -930,7 +930,7 @@ class HomeScreen extends StatelessWidget {
 
             if (jobs.isEmpty) {
               return _messageCard(
-                'No jobs found for $career yet.',
+                'No jobs found for your recommended career paths yet.',
                 colors,
               );
             }
@@ -982,11 +982,11 @@ class HomeScreen extends StatelessWidget {
   }
 
   Widget _buildJobCard(
-    BuildContext context,
-    Job job,
-    int index,
-    _HomeColors colors,
-  ) {
+      BuildContext context,
+      Job job,
+      int index,
+      _HomeColors colors,
+      ) {
     final company = job.company.trim();
     final letter = company.isNotEmpty ? company[0].toUpperCase() : 'J';
 
@@ -1294,7 +1294,7 @@ class HomeScreen extends StatelessWidget {
                           Icons.home_rounded,
                           'Home',
                           true,
-                          () {},
+                              () {},
                           colors,
                         ),
                       ),
@@ -1303,7 +1303,7 @@ class HomeScreen extends StatelessWidget {
                           Icons.work_outline_rounded,
                           'Jobs',
                           false,
-                          () => _open(context, const JobsScreen()),
+                              () => _open(context, const JobsScreen()),
                           colors,
                         ),
                       ),
@@ -1313,7 +1313,7 @@ class HomeScreen extends StatelessWidget {
                           Icons.history_rounded,
                           'History',
                           false,
-                          () => _open(context, const CareerHistoryScreen()),
+                              () => _open(context, const CareerHistoryScreen()),
                           colors,
                         ),
                       ),
@@ -1322,7 +1322,7 @@ class HomeScreen extends StatelessWidget {
                           Icons.person_outline_rounded,
                           'Profile',
                           false,
-                          () => _open(context, const ProfileScreen()),
+                              () => _open(context, const ProfileScreen()),
                           colors,
                         ),
                       ),
@@ -1363,13 +1363,13 @@ class HomeScreen extends StatelessWidget {
                                 gradient: LinearGradient(
                                   colors: colors.isDark
                                       ? const [
-                                          Color(0xFF047857),
-                                          Color(0xFF059669)
-                                        ]
+                                    Color(0xFF047857),
+                                    Color(0xFF059669)
+                                  ]
                                       : const [
-                                          Color(0xFF059669),
-                                          Color(0xFF10B981)
-                                        ],
+                                    Color(0xFF059669),
+                                    Color(0xFF10B981)
+                                  ],
                                   begin: Alignment.topLeft,
                                   end: Alignment.bottomRight,
                                 ),
@@ -1404,12 +1404,12 @@ class HomeScreen extends StatelessWidget {
   }
 
   Widget _navItem(
-    IconData icon,
-    String label,
-    bool active,
-    VoidCallback onTap,
-    _HomeColors colors,
-  ) {
+      IconData icon,
+      String label,
+      bool active,
+      VoidCallback onTap,
+      _HomeColors colors,
+      ) {
     final color = active ? colors.primary : colors.textMuted;
     return InkWell(
       onTap: onTap,
@@ -1455,9 +1455,9 @@ class HomeScreen extends StatelessWidget {
 
     documents.sort((a, b) {
       final tsA =
-          (a.data() as Map<String, dynamic>)['createdAt'] as Timestamp?;
+      (a.data() as Map<String, dynamic>)['createdAt'] as Timestamp?;
       final tsB =
-          (b.data() as Map<String, dynamic>)['createdAt'] as Timestamp?;
+      (b.data() as Map<String, dynamic>)['createdAt'] as Timestamp?;
 
       if (tsA == null && tsB == null) return 0;
       if (tsA == null) return 1;
@@ -1489,20 +1489,18 @@ class HomeScreen extends StatelessWidget {
     return null;
   }
 
-  String? _getCareerFromRecommendation(dynamic recommendation) {
+  List<String> _getCareersFromRecommendation(dynamic recommendation) {
     final parsed = _parseRecommendation(recommendation);
-    if (parsed == null) return null;
+    if (parsed == null) return [];
 
     final careers = parsed['careers'];
+    if (careers is! List) return [];
 
-    if (careers is List && careers.isNotEmpty) {
-      final first = careers.first;
-      if (first is Map && first['title'] != null) {
-        final career = first['title'].toString().trim();
-        if (career.isNotEmpty) return career;
-      }
-    }
-
-    return null;
+    return careers
+        .whereType<Map>()
+        .map((career) => career['title']?.toString().trim() ?? '')
+        .where((title) => title.isNotEmpty)
+        .toSet()
+        .toList();
   }
 }

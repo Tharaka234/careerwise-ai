@@ -10,6 +10,7 @@ import 'admin_profile_screen.dart';
 import 'admin_users_screen.dart';
 import 'admin_recommendations_screen.dart';
 import 'notification_history_screen.dart';
+import 'admin_reported_jobs_screen.dart';
 import '../widgets/cancel_request_banner.dart';
 
 
@@ -630,6 +631,30 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
 
               // 3. STATISTICS GRID
               _statisticsGrid(colors),
+
+              const SizedBox(height: 16),
+              StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+                stream: FirebaseFirestore.instance.collection('reports')
+                    .where('status', isEqualTo: 'open').snapshots(),
+                builder: (context, snapshot) => Card(
+                  color: colors.cardBg,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(18),
+                    side: BorderSide(color: colors.cardBorder),
+                  ),
+                  child: ListTile(
+                    leading: const Icon(Icons.flag_outlined, color: Colors.redAccent),
+                    title: Text('Reported Jobs', style: TextStyle(
+                        color: colors.textPrimary, fontWeight: FontWeight.bold)),
+                    subtitle: Text(snapshot.hasError ? 'Unable to load count' :
+                    snapshot.hasData ? '${snapshot.data!.docs.length} open reports' : 'Loading reports...',
+                        style: TextStyle(color: colors.textSecondary)),
+                    trailing: Icon(Icons.chevron_right, color: colors.primary),
+                    onTap: () => Navigator.push(context, MaterialPageRoute(
+                        builder: (_) => const AdminReportedJobsScreen())),
+                  ),
+                ),
+              ),
 
               const SizedBox(height: 34),
 
@@ -1912,7 +1937,8 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
       );
     }
   }
-  // APPLICATION LISTWidget _applicationsList(_AdminColors colors) {
+  // APPLICATION LIST
+  Widget _applicationsList(_AdminColors colors) {
     return StreamBuilder<QuerySnapshot>(
       stream: FirebaseFirestore.instance
           .collection('applications')

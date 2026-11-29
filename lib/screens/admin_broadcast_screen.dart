@@ -4,9 +4,9 @@
 
 import 'package:flutter/material.dart';
 
-import 'package:careerwise-ai/services/notification_service.dart';
-import 'package:careerwise-ai/services/notification_types.dart';
-import 'package:careerwise-ai/services/push_sender.dart';
+import 'package:careerwise_ai/services/notification_service.dart';
+import 'package:careerwise_ai/services/notification_types.dart';
+import 'package:careerwise_ai/services/push_sender.dart';
 import 'admin_profile_screen.dart';
 
 
@@ -72,7 +72,7 @@ class _AdminBroadcastScreenState extends State<AdminBroadcastScreen> {
     _bodyController.dispose();
     super.dispose();
   }
-}
+
 // Step 5: Audience Filtering & Visual Styling Helpers
 bool get _isCategoryAudience => _audience.startsWith(_categoryPrefix);
 

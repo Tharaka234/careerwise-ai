@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:careerwise-ai/services/notification_service.dart';
+import 'package:careerwise_ai/services/notification_service.dart';
 import 'admin_profile_screen.dart';
 
 class ProfileScreen extends StatelessWidget {

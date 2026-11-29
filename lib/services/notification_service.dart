@@ -11,11 +11,12 @@ import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:timezone/data/latest.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
 
-import 'package:careerwise-ai/firebase_options.dart';
-import 'package:careerwise-ai/model/job.dart';
-import 'package:careerwise-ai/screens/job_details_screen.dart';
-import 'package:careerwise-ai/screens/my_applications_screen.dart';
-import 'package:careerwise-ai/screens/profile_screen.dart';
+import 'package:careerwise_ai/firebase_options.dart';
+import 'package:careerwise_ai/model/job.dart';
+import 'package:careerwise_ai/screens/admin_reported_jobs_screen.dart';
+import 'package:careerwise_ai/screens/job_details_screen.dart';
+import 'package:careerwise_ai/screens/my_applications_screen.dart';
+import 'package:careerwise_ai/screens/profile_screen.dart';
 
 import 'notification_types.dart';
 import 'push_sender.dart';
@@ -117,10 +118,9 @@ class NotificationHistoryItem {
       id: id,
       title: m[HistoryFields.title]?.toString() ?? '',
       body: m[HistoryFields.body]?.toString() ?? '',
-      type: m[HistoryFields.type]?.toString() ??
-          NotificationTypes.announcement,
+      type: m[HistoryFields.type]?.toString() ?? NotificationTypes.announcement,
       audience:
-      m[HistoryFields.audience]?.toString() ?? HistoryAudience.everyone,
+          m[HistoryFields.audience]?.toString() ?? HistoryAudience.everyone,
       category: (category == null || category.isEmpty) ? null : category,
       jobId: m[HistoryFields.jobId]?.toString(),
       recipientUid: m[HistoryFields.recipientUid]?.toString(),
@@ -188,7 +188,7 @@ class NotificationService {
   // ---------------------------------------------------------------------
 
   final FlutterLocalNotificationsPlugin _local =
-  FlutterLocalNotificationsPlugin();
+      FlutterLocalNotificationsPlugin();
 
   FirebaseFirestore get _db => FirebaseFirestore.instance;
 
@@ -201,8 +201,8 @@ class NotificationService {
   /// Notifications only run on Android / iOS builds (not web or desktop).
   static bool get isSupported =>
       !kIsWeb &&
-          (defaultTargetPlatform == TargetPlatform.android ||
-              defaultTargetPlatform == TargetPlatform.iOS);
+      (defaultTargetPlatform == TargetPlatform.android ||
+          defaultTargetPlatform == TargetPlatform.iOS);
 
   bool get isAdmin => _isAdmin;
 
@@ -247,7 +247,8 @@ class NotificationService {
 
     await _local
         .resolvePlatformSpecificImplementation<
-        AndroidFlutterLocalNotificationsPlugin>()
+          AndroidFlutterLocalNotificationsPlugin
+        >()
         ?.createNotificationChannel(_channel);
 
     // ---- permission (Android 13+ and iOS) -----------------------------
@@ -323,8 +324,9 @@ class NotificationService {
     final saved = snapshot.data() ?? <String, dynamic>{};
 
     final bool announcements = saved['announcements'] as bool? ?? true;
-    final List<String> categories =
-    List<String>.from(saved['jobCategories'] ?? const <String>[]);
+    final List<String> categories = List<String>.from(
+      saved['jobCategories'] ?? const <String>[],
+    );
 
     final token = await messaging.getToken();
 
@@ -435,7 +437,6 @@ class NotificationService {
     _isAdmin = false;
   }
 
-
   Future<void> _subscribe(String topic) async {
     try {
       await FirebaseMessaging.instance.subscribeToTopic(topic);
@@ -445,7 +446,6 @@ class NotificationService {
       debugPrint('FCM SUBSCRIBE FAILED: $topic -> $e');
     }
   }
-
 
   Future<void> _unsubscribe(String topic) async {
     try {
@@ -465,8 +465,10 @@ class NotificationService {
     var categories = <String>{};
 
     if (uid != null) {
-      final snapshot =
-      await _db.collection('notification_settings').doc(uid).get();
+      final snapshot = await _db
+          .collection('notification_settings')
+          .doc(uid)
+          .get();
       final data = snapshot.data();
       announcements = data?['announcements'] as bool? ?? true;
       categories = Set<String>.from(data?['jobCategories'] ?? const <String>[]);
@@ -526,15 +528,17 @@ class NotificationService {
 
   Future<void> requestPermission() async {
     if (!isSupported) return;
-    await FirebaseMessaging.instance
-        .requestPermission(alert: true, badge: true, sound: true);
+    await FirebaseMessaging.instance.requestPermission(
+      alert: true,
+      badge: true,
+      sound: true,
+    );
   }
 
   Future<String?> getDeviceToken() async {
     if (!isSupported) return null;
     return FirebaseMessaging.instance.getToken();
   }
-
 
   /// Sends a test push through the Node.js backend.
   Future<String> sendTestPush({int delaySeconds = 0}) async {
@@ -586,13 +590,11 @@ class NotificationService {
     }
   }
 
-
   // =====================================================================
   // SHOWING LOCAL NOTIFICATIONS
   // =====================================================================
 
   void _onForegroundMessage(RemoteMessage message) {
-
     debugPrint(
       'USER FCM RECEIVED: ${message.notification?.title} | ${message.data}',
     );
@@ -641,13 +643,14 @@ class NotificationService {
   /// Used by [firebaseMessagingBackgroundHandler] (separate isolate, so it
   /// needs its own plugin instance).
   static Future<void> showDataOnlyMessageInBackground(
-      RemoteMessage message,
-      ) async {
+    RemoteMessage message,
+  ) async {
     final plugin = FlutterLocalNotificationsPlugin();
     await plugin.initialize(settings: _initSettings);
     await plugin
         .resolvePlatformSpecificImplementation<
-        AndroidFlutterLocalNotificationsPlugin>()
+          AndroidFlutterLocalNotificationsPlugin
+        >()
         ?.createNotificationChannel(_channel);
 
     await plugin.show(
@@ -680,10 +683,9 @@ class NotificationService {
   /// the app was TERMINATED), then opens the right screen.
   Future<void> _navigateWhenReady(Map<String, dynamic> data) async {
     try {
-      await FirebaseAuth.instance
-          .authStateChanges()
-          .first
-          .timeout(const Duration(seconds: 8));
+      await FirebaseAuth.instance.authStateChanges().first.timeout(
+        const Duration(seconds: 8),
+      );
     } catch (_) {}
 
     if (FirebaseAuth.instance.currentUser == null) return;
@@ -702,13 +704,13 @@ class NotificationService {
   }
 
   Future<void> _route(
-      NavigatorState navigator,
-      Map<String, dynamic> data,
-      ) async {
+    NavigatorState navigator,
+    Map<String, dynamic> data,
+  ) async {
     final type = data['type']?.toString();
 
     switch (type) {
-    // ---- Job seeker -----------------------------------------------------
+      // ---- Job seeker -----------------------------------------------------
       case NotificationTypes.applicationSubmitted:
       case NotificationTypes.applicationStatus:
       case NotificationTypes.interviewReminder:
@@ -734,30 +736,40 @@ class NotificationService {
 
         navigator.push(
           MaterialPageRoute(
-            builder: (_) => JobDetailsScreen(
-              job: Job.fromFirestore(doc.id, jobData),
-            ),
+            builder: (_) =>
+                JobDetailsScreen(job: Job.fromFirestore(doc.id, jobData)),
           ),
         );
         break;
 
-    // ---- Employer / admin: root screen is the dashboard ------------------
+      case NotificationTypes.flaggedPost:
+        final uid = FirebaseAuth.instance.currentUser?.uid;
+        if (uid == null || !await _checkIsAdmin(uid)) return;
+        if (!navigator.mounted ||
+            FirebaseAuth.instance.currentUser?.uid != uid) {
+          return;
+        }
+        navigator.push(
+          MaterialPageRoute(builder: (_) => const AdminReportedJobsScreen()),
+        );
+        break;
+
+      // ---- Employer / admin: root screen is the dashboard ------------------
       case NotificationTypes.newApplication:
       case NotificationTypes.cancelRequest:
-      case NotificationTypes.flaggedPost:
       case NotificationTypes.jobApproved:
       case NotificationTypes.jobRejected:
         navigator.popUntil((route) => route.isFirst);
         break;
 
-    // ---- Chat -----------------------------------------------------------
+      // ---- Chat -----------------------------------------------------------
       case NotificationTypes.chatMessage:
-      // TODO(chat team): push your ChatScreen here using
-      //   data['chatId'] and data['senderName'].
+        // TODO(chat team): push your ChatScreen here using
+        //   data['chatId'] and data['senderName'].
         navigator.popUntil((route) => route.isFirst);
         break;
 
-    // ---- announcements & unknown types just open the app ---------------
+      // ---- announcements & unknown types just open the app ---------------
       default:
         break;
     }
@@ -915,8 +927,9 @@ class NotificationService {
     required String chatId,
   }) {
     return _guard(() async {
-      final preview =
-      message.length > 120 ? '${message.substring(0, 117)}...' : message;
+      final preview = message.length > 120
+          ? '${message.substring(0, 117)}...'
+          : message;
 
       await sendToUser(
         uid: recipientUid,
@@ -1018,20 +1031,75 @@ class NotificationService {
     });
   }
 
-  /// REPORT POST: tells all admins that a job was flagged.
+  /// REPORT POST: saves notification history and alerts all admins.
   Future<void> notifyJobReported({
     required String jobId,
     required String jobTitle,
     required String reason,
   }) {
     return _guard(() async {
-      await sendToTopic(
+      final user = FirebaseAuth.instance.currentUser;
+      if (user == null) return;
+
+      const title = 'Job post reported';
+      final body = '"$jobTitle" was reported: $reason';
+
+      await _saveHistory(
+        title: title,
+        body: body,
+        type: NotificationTypes.flaggedPost,
+        audience: HistoryAudience.admins,
+        jobId: jobId,
+      );
+
+      final result = await sendToTopic(
         topic: NotificationTopics.admins,
-        title: 'Job post reported',
-        body: '"$jobTitle" was reported: $reason',
+        title: title,
+        body: body,
         data: _data(NotificationTypes.flaggedPost, {'jobId': jobId}),
       );
+      debugPrint('REPORT PUSH RESULT: $result');
     });
+  }
+
+  /// Adds a private review notification to the same moderation transaction.
+  void addReportReviewToTransaction({
+    required Transaction transaction,
+    required String reportId,
+    required Map<String, dynamic> reportData,
+    required String adminUid,
+    required bool removed,
+  }) {
+    final recipient = reportData['reporterId'];
+    final jobId = reportData['jobId'];
+    if (recipient is! String ||
+        recipient.isEmpty ||
+        jobId is! String ||
+        jobId.isEmpty) {
+      throw StateError('Invalid report details');
+    }
+    final jobTitle = reportData['jobTitle']?.toString() ?? 'Reported job';
+    transaction.set(
+      _db.collection(HistoryFields.collection).doc('report_review_$reportId'),
+      {
+        HistoryFields.title: removed
+            ? 'Your report has been resolved'
+            : 'Your report has been reviewed',
+        HistoryFields.body: removed
+            ? 'Your report about "$jobTitle" was reviewed and the job was removed.'
+            : 'Your report about "$jobTitle" was reviewed and dismissed. No removal was made for this report.',
+        HistoryFields.type: removed
+            ? NotificationTypes.reportResolved
+            : NotificationTypes.reportReviewed,
+        HistoryFields.audience: HistoryAudience.user,
+        HistoryFields.recipientUid: recipient,
+        HistoryFields.senderUid: adminUid,
+        HistoryFields.jobId: jobId,
+        'reportId': reportId,
+        'status': removed ? 'resolved' : 'dismissed',
+        HistoryFields.createdAt: FieldValue.serverTimestamp(),
+      },
+    );
   }
 
   /// MODERATION (for when job approval is built): tells the publisher
@@ -1051,7 +1119,9 @@ class NotificationService {
             ? '"$jobTitle" is now live.'
             : '"$jobTitle" was rejected${reason == null ? '.' : ': $reason'}',
         data: _data(
-          approved ? NotificationTypes.jobApproved : NotificationTypes.jobRejected,
+          approved
+              ? NotificationTypes.jobApproved
+              : NotificationTypes.jobRejected,
           {'jobId': jobId},
         ),
       );
@@ -1072,7 +1142,8 @@ class NotificationService {
 
       final cleanReason = reason?.trim() ?? '';
       const title = 'Cancellation request';
-      final body = '${_currentUserName()} asked to cancel their application '
+      final body =
+          '${_currentUserName()} asked to cancel their application '
           'for $jobTitle.'
           '${cleanReason.isEmpty ? '' : ' Reason: $cleanReason'}';
 
@@ -1105,8 +1176,6 @@ class NotificationService {
 
   /// ADMIN approved / declined the cancellation -> tell the applicant.
 
-
-
   Future<void> notifyCancellationDecision({
     required String applicationId,
     required String applicantUid,
@@ -1129,17 +1198,17 @@ class NotificationService {
           .collection('notification_history')
           .doc('cancel_decision_$applicationId')
           .set({
-        'title': title,
-        'body': body,
-        'type': NotificationTypes.applicationStatus,
-        'audience': HistoryAudience.user,
-        'recipientUid': applicantUid,
-        'applicationId': applicationId,
-        'senderUid': FirebaseAuth.instance.currentUser?.uid ?? '',
-        'status': approved ? 'Cancelled' : currentStatus,
-        'approved': approved,
-        'createdAt': FieldValue.serverTimestamp(),
-      });
+            'title': title,
+            'body': body,
+            'type': NotificationTypes.applicationStatus,
+            'audience': HistoryAudience.user,
+            'recipientUid': applicantUid,
+            'applicationId': applicationId,
+            'senderUid': FirebaseAuth.instance.currentUser?.uid ?? '',
+            'status': approved ? 'Cancelled' : currentStatus,
+            'approved': approved,
+            'createdAt': FieldValue.serverTimestamp(),
+          });
 
       debugPrint('CANCEL HISTORY SAVED');
     } catch (e) {
@@ -1153,9 +1222,7 @@ class NotificationService {
           .doc(applicantUid)
           .get();
 
-      final tokens = List<String>.from(
-        settings.data()?['tokens'] ?? [],
-      );
+      final tokens = List<String>.from(settings.data()?['tokens'] ?? []);
 
       debugPrint('APPLICANT TOKEN COUNT: ${tokens.length}');
 
@@ -1204,11 +1271,9 @@ class NotificationService {
       throw ArgumentError('Title and message are required.');
     }
 
-    final bool isCategory =
-        cleanCategory != null && cleanCategory.isNotEmpty;
+    final bool isCategory = cleanCategory != null && cleanCategory.isNotEmpty;
 
-    final bool isAdmins = !isCategory &&
-        topic == NotificationTopics.admins;
+    final bool isAdmins = !isCategory && topic == NotificationTopics.admins;
 
     final audience = isCategory
         ? HistoryAudience.category
@@ -1227,8 +1292,7 @@ class NotificationService {
       HistoryFields.body: cleanBody,
       HistoryFields.type: NotificationTypes.announcement,
       HistoryFields.audience: audience,
-      if (isCategory)
-        HistoryFields.category: cleanCategory,
+      if (isCategory) HistoryFields.category: cleanCategory,
       HistoryFields.senderUid: user.uid,
       HistoryFields.createdAt: FieldValue.serverTimestamp(),
     });
@@ -1237,18 +1301,15 @@ class NotificationService {
       topic: targetTopic,
       title: cleanTitle,
       body: cleanBody,
-      data: _data(
-        NotificationTypes.announcement,
-        {
-          if (isCategory) 'category': cleanCategory,
-        },
-      ),
+      data: _data(NotificationTypes.announcement, {
+        if (isCategory) 'category': cleanCategory,
+      }),
     );
 
     debugPrint(
       'BROADCAST RESULT: $result, '
-          'AUDIENCE: $audience, '
-          'TOPIC: $targetTopic',
+      'AUDIENCE: $audience, '
+      'TOPIC: $targetTopic',
     );
 
     return result;
@@ -1273,7 +1334,7 @@ class NotificationService {
         HistoryFields.type: type,
         HistoryFields.audience: audience,
         HistoryFields.category: category,
-        if (jobId != null) HistoryFields.jobId: jobId,
+        HistoryFields.jobId: ?jobId,
         HistoryFields.senderUid: FirebaseAuth.instance.currentUser?.uid ?? '',
         HistoryFields.createdAt: FieldValue.serverTimestamp(),
       });
@@ -1292,7 +1353,8 @@ class NotificationService {
     if (uid == null) return Stream.value(<NotificationHistoryItem>[]);
 
     late StreamController<List<NotificationHistoryItem>> controller;
-    final subscriptions = <StreamSubscription<QuerySnapshot<Map<String, dynamic>>>>[];
+    final subscriptions =
+        <StreamSubscription<QuerySnapshot<Map<String, dynamic>>>>[];
     final latest = <String, List<NotificationHistoryItem>>{};
     final expected = <String>{};
     bool closed = false;
@@ -1316,22 +1378,28 @@ class NotificationService {
 
     void listenTo(String key, Query<Map<String, dynamic>> query) {
       expected.add(key);
-      subscriptions.add(query.snapshots().listen(
-            (snapshot) {
-          latest[key] = snapshot.docs
-              .map((doc) => NotificationHistoryItem.fromMap(doc.id, doc.data()))
-              .toList();
-          emit();
-        },
-        onError: (Object error, StackTrace stack) {
-          debugPrint('[NotificationHistory][$key] QUERY ERROR: $error');
-          if (error is FirebaseException) {
-            debugPrint('[NotificationHistory][$key] CODE: ${error.code}');
-            debugPrint('[NotificationHistory][$key] MESSAGE: ${error.message}');
-          }
-          if (!closed) controller.addError(error, stack);
-        },
-      ));
+      subscriptions.add(
+        query.snapshots().listen(
+          (snapshot) {
+            latest[key] = snapshot.docs
+                .map(
+                  (doc) => NotificationHistoryItem.fromMap(doc.id, doc.data()),
+                )
+                .toList();
+            emit();
+          },
+          onError: (Object error, StackTrace stack) {
+            debugPrint('[NotificationHistory][$key] QUERY ERROR: $error');
+            if (error is FirebaseException) {
+              debugPrint('[NotificationHistory][$key] CODE: ${error.code}');
+              debugPrint(
+                '[NotificationHistory][$key] MESSAGE: ${error.message}',
+              );
+            }
+            if (!closed) controller.addError(error, stack);
+          },
+        ),
+      );
     }
 
     controller = StreamController<List<NotificationHistoryItem>>(
@@ -1355,7 +1423,10 @@ class NotificationService {
             listenTo(
               'user',
               history
-                  .where(HistoryFields.audience, isEqualTo: HistoryAudience.user)
+                  .where(
+                    HistoryFields.audience,
+                    isEqualTo: HistoryAudience.user,
+                  )
                   .where(HistoryFields.recipientUid, isEqualTo: uid)
                   .orderBy(HistoryFields.createdAt, descending: true)
                   .limit(limit),
@@ -1381,11 +1452,15 @@ class NotificationService {
     final uid = FirebaseAuth.instance.currentUser?.uid;
     if (uid == null) return Stream.value(<String>{});
 
-    return _db.collection('notification_settings').doc(uid).snapshots().map(
+    return _db
+        .collection('notification_settings')
+        .doc(uid)
+        .snapshots()
+        .map(
           (doc) => List<String>.from(
-        doc.data()?[HistoryFields.dismissed] ?? const [],
-      ).toSet(),
-    );
+            doc.data()?[HistoryFields.dismissed] ?? const [],
+          ).toSet(),
+        );
   }
 
   /// Hides history items for this user only. Other users still see them.
@@ -1439,8 +1514,16 @@ class NotificationService {
 
     final now = DateTime.now();
     final slots = <({String key, Duration before, String title})>[
-      (key: 'day', before: const Duration(days: 1), title: 'Interview tomorrow'),
-      (key: 'hour', before: const Duration(hours: 1), title: 'Interview in 1 hour'),
+      (
+        key: 'day',
+        before: const Duration(days: 1),
+        title: 'Interview tomorrow',
+      ),
+      (
+        key: 'hour',
+        before: const Duration(hours: 1),
+        title: 'Interview in 1 hour',
+      ),
     ];
 
     for (final slot in slots) {
@@ -1542,7 +1625,7 @@ class NotificationService {
       final data = doc.data() ?? <String, dynamic>{};
 
       final incomplete = _requiredProfileFields.any(
-            (field) => (data[field]?.toString().trim() ?? '').isEmpty,
+        (field) => (data[field]?.toString().trim() ?? '').isEmpty,
       );
 
       if (!incomplete) {
@@ -1587,9 +1670,9 @@ class NotificationService {
   // =====================================================================
 
   Map<String, String> _data(
-      String type, [
-        Map<String, String> extra = const {},
-      ]) {
+    String type, [
+    Map<String, String> extra = const {},
+  ]) {
     return {'type': type, ...extra};
   }
 
@@ -1614,51 +1697,51 @@ class NotificationService {
   }
 
   (String, String) _statusMessage(
-      String status,
-      String jobTitle,
-      String company,
-      DateTime? interviewAt,
-      ) {
+    String status,
+    String jobTitle,
+    String company,
+    DateTime? interviewAt,
+  ) {
     switch (status) {
       case 'Under Review':
         return (
-        'Application under review',
-        'Your application for $jobTitle at $company is being reviewed.',
+          'Application under review',
+          'Your application for $jobTitle at $company is being reviewed.',
         );
       case 'Shortlisted':
         return (
-        'You have been shortlisted!',
-        'Good news - $company shortlisted you for $jobTitle.',
+          'You have been shortlisted!',
+          'Good news - $company shortlisted you for $jobTitle.',
         );
       case 'Interview Scheduled':
         return (
-        'Interview scheduled',
-        interviewAt == null
-            ? 'An interview was scheduled for $jobTitle at $company.'
-            : 'Your interview for $jobTitle at $company is on '
-            '${_formatDateTime(interviewAt)}.',
+          'Interview scheduled',
+          interviewAt == null
+              ? 'An interview was scheduled for $jobTitle at $company.'
+              : 'Your interview for $jobTitle at $company is on '
+                    '${_formatDateTime(interviewAt)}.',
         );
       case 'Interviewed':
         return (
-        'Interview completed',
-        'Thanks for interviewing for $jobTitle at $company. '
-            'We will update you soon.',
+          'Interview completed',
+          'Thanks for interviewing for $jobTitle at $company. '
+              'We will update you soon.',
         );
       case 'Hired':
         return (
-        'Congratulations, you are hired!',
-        '$company offered you the $jobTitle position.',
+          'Congratulations, you are hired!',
+          '$company offered you the $jobTitle position.',
         );
       case 'Rejected':
         return (
-        'Application update',
-        'Unfortunately $company decided not to move forward with your '
-            'application for $jobTitle.',
+          'Application update',
+          'Unfortunately $company decided not to move forward with your '
+              'application for $jobTitle.',
         );
       default:
         return (
-        'Application status updated',
-        'Your application for $jobTitle at $company is now "$status".',
+          'Application status updated',
+          'Your application for $jobTitle at $company is now "$status".',
         );
     }
   }
@@ -1666,8 +1749,18 @@ class NotificationService {
   String _formatDateTime(DateTime value) {
     const weekdays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
     const months = [
-      'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
-      'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
+      'Jan',
+      'Feb',
+      'Mar',
+      'Apr',
+      'May',
+      'Jun',
+      'Jul',
+      'Aug',
+      'Sep',
+      'Oct',
+      'Nov',
+      'Dec',
     ];
 
     final local = value.toLocal();
@@ -1700,5 +1793,3 @@ class _ResumeObserver with WidgetsBindingObserver {
     if (state == AppLifecycleState.resumed) onResumed();
   }
 }
-
-

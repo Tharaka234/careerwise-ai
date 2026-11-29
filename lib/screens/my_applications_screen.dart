@@ -89,7 +89,6 @@ class _MyApplicationsScreenState extends State<MyApplicationsScreen> {
     'In Progress',
     'Accepted',
     'Rejected',
-    'Cancelled',
   ];
 
   @override
@@ -100,9 +99,7 @@ class _MyApplicationsScreenState extends State<MyApplicationsScreen> {
 
   bool _isInProgress(String status) {
     final normalized = status.trim().toLowerCase();
-    return normalized != 'accepted' &&
-        normalized != 'rejected' &&
-        normalized != 'cancelled';
+    return !_isFinalStatus(normalized);
   }
 
   bool _matchesFilter(String status) {
@@ -112,11 +109,9 @@ class _MyApplicationsScreenState extends State<MyApplicationsScreen> {
       case 'In Progress':
         return _isInProgress(status);
       case 'Accepted':
-        return normalized == 'accepted';
+        return normalized == 'accepted' || normalized == 'hired';
       case 'Rejected':
         return normalized == 'rejected';
-      case 'Cancelled':
-        return normalized == 'cancelled';
       default:
         return true;
     }
@@ -155,6 +150,7 @@ class _MyApplicationsScreenState extends State<MyApplicationsScreen> {
         return const Color(0xFF7C3AED);
       case 'interview':
         return const Color(0xFF4F46E5);
+      case 'hired':
       case 'accepted':
         return const Color(0xFF059669);
       case 'rejected':
@@ -174,6 +170,7 @@ class _MyApplicationsScreenState extends State<MyApplicationsScreen> {
         return Icons.star_outline_rounded;
       case 'interview':
         return Icons.groups_outlined;
+      case 'hired':
       case 'accepted':
         return Icons.check_circle_outline_rounded;
       case 'rejected':
@@ -281,12 +278,10 @@ class _MyApplicationsScreenState extends State<MyApplicationsScreen> {
               }).length;
 
               final accepted = docs.where((doc) {
-                return _stringValue(
-                  doc.data(),
-                  'status',
-                  'Applied',
-                ).toLowerCase() ==
-                    'accepted';
+                final status = _stringValue(
+                  doc.data(), 'status', 'Applied',
+                ).toLowerCase();
+                return status == 'accepted' || status == 'hired';
               }).length;
 
               final query =
@@ -899,7 +894,7 @@ class _MyApplicationsScreenState extends State<MyApplicationsScreen> {
             ),
           ),
           _cancellationSection(id, data, status, jobTitle),
-          if (status.trim().toLowerCase() != 'cancelled')
+          if (_canPracticeInterview(id, status, data))
             Padding(
               padding: const EdgeInsets.fromLTRB(18, 8, 18, 18),
               child: SizedBox(
@@ -919,7 +914,7 @@ class _MyApplicationsScreenState extends State<MyApplicationsScreen> {
                     );
                   },
                   icon: const Icon(Icons.psychology_outlined),
-                  label: const Text('Prepare for Interview'),
+                  label: const Text('Practice AI Mock Interview'),
                   style: ElevatedButton.styleFrom(
                     backgroundColor: primary,
                     foregroundColor: Colors.white,
@@ -939,6 +934,16 @@ class _MyApplicationsScreenState extends State<MyApplicationsScreen> {
   // CANCEL APPLICATION (needs the admin's approval)
   // =====================================================
 
+  bool _canPracticeInterview(String id, String status, Map<String, dynamic> data) {
+    final normalized = status.trim().toLowerCase();
+    final request = data['cancelRequest'];
+    final pending = request is Map &&
+        request['status']?.toString().trim().toLowerCase() == 'pending';
+    return !pending && !_sendingCancelIds.contains(id) &&
+        const {'applied', 'under review', 'shortlisted', 'interview',
+          'accepted', 'hired'}.contains(normalized);
+  }
+
   bool _isFinalStatus(String status) {
     const finals = {'hired', 'accepted', 'rejected', 'cancelled'};
     return finals.contains(status.trim().toLowerCase());
@@ -956,7 +961,7 @@ class _MyApplicationsScreenState extends State<MyApplicationsScreen> {
 
     final request = data['cancelRequest'];
     final requestStatus =
-    request is Map ? request['status']?.toString() ?? '' : '';
+    request is Map ? request['status']?.toString().trim().toLowerCase() ?? '' : '';
 
     final isPending = requestStatus == 'pending';
     final wasDeclined = requestStatus == 'declined';
@@ -1067,6 +1072,11 @@ class _MyApplicationsScreenState extends State<MyApplicationsScreen> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
+        scrollable: true,
+        insetPadding: const EdgeInsets.symmetric(
+          horizontal: 20,
+          vertical: 16,
+        ),
         backgroundColor: cardBg,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         title: Text(
@@ -1191,7 +1201,7 @@ class _MyApplicationsScreenState extends State<MyApplicationsScreen> {
   }
 
   Widget _timeline(String status) {
-    if (status.toLowerCase() == 'cancelled') {
+    if (status.trim().toLowerCase() == 'cancelled') {
       return Container(
         padding: const EdgeInsets.all(15),
         decoration: BoxDecoration(
@@ -1217,7 +1227,7 @@ class _MyApplicationsScreenState extends State<MyApplicationsScreen> {
       );
     }
 
-    if (status.toLowerCase() == 'rejected') {
+    if (status.trim().toLowerCase() == 'rejected') {
       return Container(
         padding: const EdgeInsets.all(15),
         decoration: BoxDecoration(
@@ -1254,9 +1264,10 @@ class _MyApplicationsScreenState extends State<MyApplicationsScreen> {
       'Accepted',
     ];
 
-    final current = steps.indexWhere(
-          (step) => step.toLowerCase() == status.toLowerCase(),
-    );
+    final normalized = status.trim().toLowerCase();
+    final current = normalized == 'hired'
+        ? steps.length - 1
+        : steps.indexWhere((step) => step.toLowerCase() == normalized);
 
     if (current < 0) {
       return Text(
@@ -1312,7 +1323,7 @@ class _MyApplicationsScreenState extends State<MyApplicationsScreen> {
                     children: [
                       Expanded(
                         child: Text(
-                          steps[index],
+                          last && normalized == 'hired' ? 'Hired' : steps[index],
                           style: TextStyle(
                             color: reached ? dark : muted,
                             fontSize: 12.5,

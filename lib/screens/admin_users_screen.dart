@@ -58,7 +58,7 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
     _searchController.dispose();
     super.dispose();
   }
-}
+
 
 // Step 5: Screen Scaffold, StreamBuilder & Real-time Metrics
 

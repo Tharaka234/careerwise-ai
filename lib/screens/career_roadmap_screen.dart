@@ -8,7 +8,7 @@ import 'admin_profile_screen.dart'; // AdminThemeManager shared with HomeScreen
 class CareerRoadmapScreen extends StatefulWidget {
   final String interviewId;
 
-  CareerRoadmapScreen({super.key, required this.interviewId});
+  const CareerRoadmapScreen({super.key, required this.interviewId});
 
   @override
   State<CareerRoadmapScreen> createState() => _CareerRoadmapScreenState();

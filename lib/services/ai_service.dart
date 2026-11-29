@@ -1,3 +1,4 @@
+
 import 'dart:async';
 import 'dart:convert';
 
@@ -6,11 +7,11 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:http/http.dart' as http;
 
 class AIService {
-  // Gemini configuration
+  // Centralized Gemini API configuration
   static const String _apiKey =
   String.fromEnvironment('GEMINI_API_KEY');
 
-  // Replace with a model available to your API key.
+  // Change the Gemini model only here.
   static const String _model = 'gemini-3.5-flash-lite';
 
   static const String _baseUrl =
@@ -29,13 +30,6 @@ class AIService {
       if (user == null) {
         throw Exception(
           'Please login to generate career recommendations.',
-        );
-      }
-
-      if (_apiKey.isEmpty) {
-        throw Exception(
-          'Gemini API key is missing. Run with '
-              '--dart-define=GEMINI_API_KEY=your_key',
         );
       }
 
@@ -98,7 +92,7 @@ RULES:
 - actionPlan must contain realistic next steps.
 ''';
 
-      final decoded = await _askGeminiJson(
+      final decoded = await askGeminiJson(
         prompt,
         temperature: 0.7,
       );
@@ -150,6 +144,153 @@ RULES:
       }
 
       return decoded;
+    } catch (e) {
+      throw Exception(
+        e.toString().replaceFirst('Exception: ', ''),
+      );
+    }
+  }
+
+  // Shared Gemini REST API method.
+  // Can be used by other AI-powered services.
+  static Future<Map<String, dynamic>> askGeminiJson(
+      String prompt, {
+        double temperature = 0.5,
+        int maxOutputTokens = 2048,
+        int timeoutSeconds = 90,
+      }) async {
+    if (_apiKey.isEmpty) {
+      throw Exception(
+        'Gemini API key is missing. Run with '
+            '--dart-define=GEMINI_API_KEY=your_key',
+      );
+    }
+
+    final uri = Uri.parse(
+      '$_baseUrl/$_model:generateContent',
+    );
+
+    try {
+      final response = await http
+          .post(
+        uri,
+        headers: {
+          'Content-Type': 'application/json',
+          'x-goog-api-key': _apiKey,
+        },
+        body: jsonEncode({
+          'contents': [
+            {
+              'role': 'user',
+              'parts': [
+                {'text': prompt},
+              ],
+            },
+          ],
+          'generationConfig': {
+            'responseMimeType': 'application/json',
+            'temperature': temperature,
+            'maxOutputTokens': maxOutputTokens,
+          },
+        }),
+      )
+          .timeout(Duration(seconds: timeoutSeconds));
+
+      if (response.statusCode == 429) {
+        throw Exception(
+          'AI quota has been reached. Please try again later.',
+        );
+      }
+
+      Map<String, dynamic> data;
+
+      try {
+        final parsed = jsonDecode(response.body);
+
+        if (parsed is! Map<String, dynamic>) {
+          throw const FormatException();
+        }
+
+        data = parsed;
+      } on FormatException {
+        throw Exception(
+          'Gemini returned an invalid response '
+              '(${response.statusCode}).',
+        );
+      }
+
+      if (response.statusCode != 200) {
+        final error = data['error'];
+
+        final message = error is Map
+            ? error['message']?.toString()
+            : null;
+
+        throw Exception(
+          'Gemini API Error (${response.statusCode}): '
+              '${message ?? 'The AI service is unavailable.'}',
+        );
+      }
+
+      final candidates = data['candidates'];
+
+      dynamic parts;
+
+      if (candidates is List && candidates.isNotEmpty) {
+        final candidate = candidates.first;
+
+        if (candidate is Map) {
+          final content = candidate['content'];
+
+          if (content is Map) {
+            parts = content['parts'];
+          }
+        }
+      }
+
+      final text = parts is List
+          ? parts
+          .whereType<Map>()
+          .where((part) => part['thought'] != true)
+          .map((part) => part['text']?.toString() ?? '')
+          .join()
+          .trim()
+          : '';
+
+      if (text.isEmpty) {
+        throw Exception(
+          'Gemini returned an empty response.',
+        );
+      }
+
+      final clean = text
+          .replaceFirst(
+        RegExp(r'^```json\s*', caseSensitive: false),
+        '',
+      )
+          .replaceFirst(
+        RegExp(r'^```\s*'),
+        '',
+      )
+          .replaceFirst(
+        RegExp(r'\s*```$'),
+        '',
+      )
+          .trim();
+
+      try {
+        final result = jsonDecode(clean);
+
+        if (result is! Map<String, dynamic>) {
+          throw const FormatException();
+        }
+
+        return result;
+      } on FormatException {
+        throw Exception(
+          'Gemini returned invalid JSON. Please try again.',
+        );
+      }
     } on TimeoutException {
       throw Exception(
         'The AI took too long to respond. Please try again.',
@@ -158,141 +299,8 @@ RULES:
       throw Exception(
         'Cannot connect to the AI service. Check your internet.',
       );
-    } catch (e) {
-      throw Exception(
-        e.toString().replaceFirst('Exception: ', ''),
-      );
     }
   }
-
-
-  // Gemini REST API
-  Future<Map<String, dynamic>> _askGeminiJson(
-      String prompt, {
-        double temperature = 0.5,
-        int maxOutputTokens = 2048,
-      }) async {
-    final uri = Uri.parse(
-      '$_baseUrl/$_model:generateContent',
-    );
-
-    final response = await http
-        .post(
-      uri,
-      headers: {
-        'Content-Type': 'application/json',
-        'x-goog-api-key': _apiKey,
-      },
-      body: jsonEncode({
-        'contents': [
-          {
-            'role': 'user',
-            'parts': [
-              {'text': prompt},
-            ],
-          },
-        ],
-        'generationConfig': {
-          'responseMimeType': 'application/json',
-          'temperature': temperature,
-          'maxOutputTokens': maxOutputTokens,
-        },
-      }),
-    )
-        .timeout(const Duration(seconds: 90));
-
-    Map<String, dynamic> data;
-
-    try {
-      final parsed = jsonDecode(response.body);
-
-      data = parsed is Map<String, dynamic>
-          ? parsed
-          : <String, dynamic>{};
-    } on FormatException {
-      throw Exception(
-        'Gemini returned an invalid response.',
-      );
-    }
-
-    if (response.statusCode == 429) {
-      throw Exception(
-        'AI quota has been reached. Please try again later.',
-      );
-    }
-
-    if (response.statusCode != 200) {
-      final error = data['error'];
-
-      final message = error is Map
-          ? error['message']?.toString()
-          : null;
-
-      throw Exception(
-        message ?? 'The AI service is unavailable.',
-      );
-    }
-
-    final candidates = data['candidates'];
-
-    dynamic parts;
-
-    if (candidates is List && candidates.isNotEmpty) {
-      final candidate = candidates.first;
-
-      if (candidate is Map) {
-        final content = candidate['content'];
-
-        if (content is Map) {
-          parts = content['parts'];
-        }
-      }
-    }
-
-    final text = parts is List
-        ? parts
-        .whereType<Map>()
-        .map((part) => part['text']?.toString() ?? '')
-        .join()
-        .trim()
-        : '';
-
-    if (text.isEmpty) {
-      throw Exception(
-        'Gemini returned an empty response.',
-      );
-    }
-
-    final clean = text
-        .replaceFirst(
-      RegExp(r'^```json\s*', caseSensitive: false),
-      '',
-    )
-        .replaceFirst(
-      RegExp(r'^```\s*'),
-      '',
-    )
-        .replaceFirst(
-      RegExp(r'\s*```$'),
-      '',
-    )
-        .trim();
-
-    try {
-      final result = jsonDecode(clean);
-
-      if (result is! Map<String, dynamic>) {
-        throw const FormatException();
-      }
-
-      return result;
-    } on FormatException {
-      throw Exception(
-        'Gemini returned invalid JSON. Please try again.',
-      );
-    }
-  }
-
 
   // Save Career Recommendation to Firestore
   Future<void> saveCareerRecommendation({

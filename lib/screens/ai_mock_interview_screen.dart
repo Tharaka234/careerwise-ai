@@ -1,7 +1,7 @@
 // Step 1: Imports and Dependencies & Screen Skeleton
 import 'dart:async';
 import 'dart:convert';
-import 'dart:ui' show FontFeature;
+
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
@@ -535,6 +535,7 @@ Return ONLY a JSON object with exactly this structure:
       _answerController.text = _currentIndex < _answers.length
           ? _answers[_currentIndex]
           : '';
+      _resetQuestionTimer();
     } else {
       await _finishInterview();
     }
@@ -558,6 +559,7 @@ Return ONLY a JSON object with exactly this structure:
     });
 
     _answerController.text = _answers[_currentIndex];
+    _resetQuestionTimer();
   }
 
 
@@ -637,6 +639,8 @@ Score must be an integer from 0 to 100.
       result['score'] = parsedScore.clamp(0, 100).toInt();
 
       if (!mounted) return;
+
+      _stopQuestionTimer();
 
       setState(() {
         _feedback = result;

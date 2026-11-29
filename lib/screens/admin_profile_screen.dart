@@ -5,9 +5,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:firebase_auth/firebase_auth.dart';
-import 'package:careerwise-ai/services/notification_service.dart';
-import 'admin_broadcast_screen.dart';
-import 'add_job_screen.dart';
+import 'package:careerwise_ai/services/notification_service.dart';
+
 
 // Step 2: Global Admin Theme State Manager (AdminThemeManager)
 
@@ -30,22 +29,13 @@ class AdminThemeManager {
 /// Standalone Full-Screen Admin Profile Screen
 /// Beautiful and stylish, designed similar to the user profile with light/dark theme support.
 class AdminProfileScreen extends StatelessWidget {
-  final String? adminName;
+final String? adminName;
 
-  const AdminProfileScreen({
-    super.key,
-    this.adminName,
-  });
+const AdminProfileScreen({
+super.key,
+this.adminName,
+});
 
-  @override
-  Widget build(BuildContext context) {
-    return const Scaffold(
-      body: Center(
-        child: Text('Admin Profile Screen'),
-      ),
-    );
-  }
-}
 
 // Step 4: Authentication & Logout Handler
 Future<void> _logout(BuildContext context) async {
@@ -508,9 +498,8 @@ Widget _buildAccountInfoCard({
       ),
     ),
   );
-
-  // Step 12: Administrative Privileges Card Builder
-
+}
+// Step 12: Administrative Privileges Card Builder
 
   Widget _buildPrivilegesCard({
   required bool isDark,

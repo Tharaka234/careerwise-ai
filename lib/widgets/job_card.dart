@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:careerwise_sample/model/job.dart';
+import 'package:careerwise_ai/model/job.dart';
 
 class JobCard extends StatelessWidget {
   final Job job;

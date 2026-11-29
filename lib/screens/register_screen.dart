@@ -331,7 +331,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
               height: 280,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: Colors.white.withOpacity(0.07),
+                color: Colors.white.withValues(alpha:0.07),
               ),
             ),
           ),
@@ -344,7 +344,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
               height: 300,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: Colors.white.withOpacity(0.06),
+                color: Colors.white.withValues(alpha:0.06),
               ),
             ),
           ),
@@ -363,7 +363,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       borderRadius: BorderRadius.circular(30),
                       boxShadow: [
                         BoxShadow(
-                          color: Colors.black.withOpacity(0.12),
+                          color: Colors.black.withValues(alpha:0.12),
                           blurRadius: 30,
                           offset: const Offset(0, 15),
                         ),
@@ -409,7 +409,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                         'personalized career opportunities and guidance.',
                     textAlign: TextAlign.center,
                     style: TextStyle(
-                      color: Colors.white.withOpacity(0.85),
+                      color: Colors.white.withValues(alpha:0.85),
                       fontSize: 14,
                       height: 1.6,
                     ),
@@ -455,7 +455,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
           width: 38,
           height: 38,
           decoration: BoxDecoration(
-            color: Colors.white.withOpacity(0.14),
+            color: Colors.white.withValues(alpha:0.14),
             borderRadius: BorderRadius.circular(11),
           ),
           child: Icon(
@@ -517,7 +517,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
               borderRadius: BorderRadius.circular(23),
               boxShadow: [
                 BoxShadow(
-                  color: Colors.black.withOpacity(0.12),
+                  color: Colors.black.withValues(alpha:0.12),
                   blurRadius: 20,
                   offset: const Offset(0, 8),
                 ),
@@ -546,7 +546,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
           Text(
             'Start building your career journey.',
             style: TextStyle(
-              color: Colors.white.withOpacity(0.88),
+              color: Colors.white.withValues(alpha:0.88),
               fontSize: 14,
             ),
           ),
@@ -618,7 +618,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
             borderRadius: BorderRadius.circular(22),
             boxShadow: [
               BoxShadow(
-                color: Colors.black.withOpacity(0.055),
+                color: Colors.black.withValues(alpha:0.055),
                 blurRadius: 25,
                 offset: const Offset(0, 10),
               ),

@@ -1,13 +1,12 @@
-
 import 'dart:async';
 
 import 'package:firebase_auth/firebase_auth.dart';
 
 import 'package:flutter/material.dart';
 
-import 'package:careerwise-ai/screens/notification_settings_screen.dart';
-import 'package:careerwise-ai/services/notification_service.dart';
-import 'package:careerwise-ai/services/notification_types.dart';
+import 'package:careerwise_ai/screens/notification_settings_screen.dart';
+import 'package:careerwise_ai/services/notification_service.dart';
+import 'package:careerwise_ai/services/notification_types.dart';
 import 'admin_profile_screen.dart';
 
 class NotificationHistoryScreen extends StatefulWidget {
@@ -28,6 +27,7 @@ class _NotificationHistoryScreenState
   static const String filterJobs = 'Jobs';
   static const String filterUpdates = 'Updates';
   static const String filterAllApplications = 'All Applications';
+  static const String filterReportedJobs = 'Reported Jobs';
   static const String filterAnnouncements = 'Announcements';
 
   String selectedFilter = filterAll;
@@ -96,11 +96,12 @@ class _NotificationHistoryScreenState
     if (!_roleReady) return false;
     if (_dismissed.contains(item.id)) return false;
 
-    // Admin: Show only new job applications.
+    // Admin: Show application and job report notifications.
     if (NotificationService.instance.isAdmin) {
       return item.audience == HistoryAudience.admins &&
           (item.type == NotificationTypes.newApplication ||
-              item.type == NotificationTypes.cancelRequest);
+              item.type == NotificationTypes.cancelRequest ||
+              item.type == NotificationTypes.flaggedPost);
     }
 
     // Job seekers see public/category items and their own private updates.
@@ -115,10 +116,16 @@ class _NotificationHistoryScreenState
   // =========================================================
 
   bool _matchesFilter(NotificationHistoryItem item) {
-    // Admin sees only new application notifications.
+    // Admin filters separate application updates and job reports.
     if (NotificationService.instance.isAdmin) {
-      return item.type == NotificationTypes.newApplication ||
-          item.type == NotificationTypes.cancelRequest;
+      if (selectedFilter == filterReportedJobs) {
+        return item.type == NotificationTypes.flaggedPost;
+      }
+      if (selectedFilter == filterAllApplications) {
+        return item.type == NotificationTypes.newApplication ||
+            item.type == NotificationTypes.cancelRequest;
+      }
+      return true;
     }
 
     switch (selectedFilter) {
@@ -128,7 +135,9 @@ class _NotificationHistoryScreenState
       case filterUpdates:
         return item.type == NotificationTypes.jobUpdated ||
             item.type == NotificationTypes.jobDeleted ||
-            item.type == NotificationTypes.applicationStatus;
+            item.type == NotificationTypes.applicationStatus ||
+            item.type == NotificationTypes.reportReviewed ||
+            item.type == NotificationTypes.reportResolved;
 
       case filterAnnouncements:
         return item.type == NotificationTypes.announcement;
@@ -142,6 +151,9 @@ class _NotificationHistoryScreenState
       List<NotificationHistoryItem> items,
       String filter,
       ) {
+    if (filter == filterReportedJobs) {
+      return items.where((item) => item.type == NotificationTypes.flaggedPost).length;
+    }
     if (filter == filterAllApplications) {
       return items
           .where((item) =>
@@ -161,7 +173,9 @@ class _NotificationHistoryScreenState
             .where((item) =>
         item.type == NotificationTypes.jobUpdated ||
             item.type == NotificationTypes.jobDeleted ||
-            item.type == NotificationTypes.applicationStatus)
+            item.type == NotificationTypes.applicationStatus ||
+            item.type == NotificationTypes.reportReviewed ||
+            item.type == NotificationTypes.reportResolved)
             .length;
 
       case filterAnnouncements:
@@ -457,6 +471,15 @@ class _NotificationHistoryScreenState
                   return bDate.compareTo(aDate);
                 },
               );
+
+              final isAdmin = NotificationService.instance.isAdmin;
+              if ((isAdmin && selectedFilter != filterAll &&
+                  selectedFilter != filterAllApplications &&
+                  selectedFilter != filterReportedJobs) ||
+                  (!isAdmin && (selectedFilter == filterAllApplications ||
+                      selectedFilter == filterReportedJobs))) {
+                selectedFilter = filterAll;
+              }
 
               final filteredItems =
               allVisibleItems.where(_matchesFilter).toList();
@@ -760,10 +783,10 @@ class _NotificationHistoryScreenState
       ) {
     final isAdmin = NotificationService.instance.isAdmin;
 
-    // Admin: Show only All Applications.
+    // Admin: Show all notifications, applications and reports.
     // Normal User: Keep existing filters.
     final filters = isAdmin
-        ? [filterAllApplications]
+        ? [filterAll, filterAllApplications, filterReportedJobs]
         : [
       filterAll,
       filterJobs,
@@ -772,9 +795,7 @@ class _NotificationHistoryScreenState
     ];
 
     // Ensure the selected filter is valid for the current role.
-    if (isAdmin && selectedFilter != filterAllApplications) {
-      selectedFilter = filterAllApplications;
-    } else if (!isAdmin && selectedFilter == filterAllApplications) {
+    if (!filters.contains(selectedFilter)) {
       selectedFilter = filterAll;
     }
 
@@ -829,9 +850,7 @@ class _NotificationHistoryScreenState
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         Icon(
-                          isAdmin
-                              ? Icons.assignment_ind_outlined
-                              : _filterIcon(filter),
+                          _filterIcon(filter),
                           size: 17,
                           color: selected
                               ? Colors.white
@@ -889,6 +908,10 @@ class _NotificationHistoryScreenState
 
   IconData _filterIcon(String filter) {
     switch (filter) {
+      case filterReportedJobs:
+        return Icons.flag_outlined;
+      case filterAllApplications:
+        return Icons.assignment_ind_outlined;
       case filterJobs:
         return Icons.work_outline_rounded;
 
@@ -1133,7 +1156,11 @@ class _NotificationHistoryScreenState
             item.type == NotificationTypes.jobUpdated);
     final isApplicationUpdate =
         item.type == NotificationTypes.applicationStatus;
-    final canOpen = isJob || isApplicationUpdate;
+    final isReportedJob =
+        item.type == NotificationTypes.flaggedPost &&
+            item.audience == HistoryAudience.admins &&
+            NotificationService.instance.isAdmin;
+    final canOpen = isJob || isApplicationUpdate || isReportedJob;
 
     return Material(
       color: colors.cardBg,
@@ -1317,7 +1344,9 @@ class _NotificationHistoryScreenState
                                       mainAxisSize: MainAxisSize.min,
                                       children: [
                                         Text(
-                                          isApplicationUpdate
+                                          isReportedJob
+                                              ? 'View report'
+                                              : isApplicationUpdate
                                               ? 'View applications'
                                               : item.type == NotificationTypes.jobUpdated
                                               ? 'View changes'
@@ -1474,6 +1503,27 @@ class _NotificationHistoryScreenState
       );
     }
 
+    if (item.type == NotificationTypes.reportReviewed ||
+        item.type == NotificationTypes.reportResolved) {
+      return _NotificationStyle(
+        label: item.type == NotificationTypes.reportResolved ? 'Report resolved' : 'Report reviewed',
+        icon: Icons.verified_user_outlined,
+        color: const Color(0xFF059669),
+        background: isDark ? const Color(0xFF064E3B) : const Color(0xFFD1FAE5),
+      );
+    }
+
+    if (item.type == NotificationTypes.flaggedPost) {
+      return _NotificationStyle(
+        label: 'Reported job',
+        icon: Icons.flag_outlined,
+        color: const Color(0xFFEF4444),
+        background: isDark
+            ? const Color(0xFF7F1D1D).withValues(alpha: 0.35)
+            : const Color(0xFFFEE2E2),
+      );
+    }
+
     return _NotificationStyle(
       label: 'Announcement',
       icon: Icons.campaign_outlined,
@@ -1509,6 +1559,11 @@ class _NotificationHistoryScreenState
     IconData icon;
 
     switch (selectedFilter) {
+      case filterReportedJobs:
+        title = 'No reported jobs';
+        description = 'Reported job notifications will appear here.';
+        icon = Icons.flag_outlined;
+        break;
       case filterJobs:
         title = 'No job alerts yet';
         description =
@@ -1899,5 +1954,3 @@ class _NotificationStyle {
     required this.background,
   });
 }
-
-
