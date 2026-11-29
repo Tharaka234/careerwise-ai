@@ -1,0 +1,55 @@
+name: careerwise_ai
+description: "AI-powered career decision support and job application platform."
+publish_to: 'none'
+
+version: 1.0.0+1
+
+environment:
+  sdk: ^3.13.1
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+  cupertino_icons: ^1.0.8
+  firebase_core: ^4.14.0
+  firebase_auth: ^6.6.1
+  cloud_firestore: ^6.9.0
+  firebase_app_check: ^0.4.7
+  video_player: ^2.14.0
+
+  # API and notification services
+  http: ^1.2.2
+  googleapis_auth: ^2.3.4
+  firebase_messaging: ^16.7.0
+  flutter_local_notifications: ^22.3.1
+  timezone: ^0.11.1
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+
+  flutter_lints: ^6.0.0
+  flutter_launcher_icons: ^0.14.4
+
+flutter:
+  uses-material-design: true
+
+  assets:
+    - assets/videos/career_background.mp4
+    - assets/images/hero_student.jpg
+    - assets/config/service_account.json
+    - assets/images/careerwise_logo.png
+    - assets/icons/app_icon.png
+
+
+flutter_launcher_icons:
+  android: "ic_launcher"
+  ios: true
+  image_path: "assets/icons/app_icon.png"
+  min_sdk_android: 21
+  remove_alpha_ios: true
+
+  adaptive_icon_background: "#064E3B"
+  adaptive_icon_foreground: "assets/icons/app_icon.png"
+adaptive_icon_foreground_inset: 16

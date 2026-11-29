@@ -117,3 +117,30 @@ app.*.symbols
 !**/ios/**/default.perspectivev3
 !/packages/flutter_tools/test/data/dart_dependencies_test/**/.packages
 !/dev/ci/**/Gemfile.lock
+# Android Studio / IntelliJ
+
+# IDE configuration
+.idea/
+*.iml
+*.ipr
+*.iws
+
+# Environment variables and API keys
+.env
+.env.*
+env.json
+!env.example.json
+
+# Firebase private credentials
+service_account.json
+service.account.json
+service-account.json
+serviceAccountKey.json
+*firebase-adminsdk*.json
+assets/config/service_account.json
+
+# IDE local configuration
+.vscode/launch.json
+
+# Flutter dependency lock file
+!pubspec.lock
