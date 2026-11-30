@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 
+import 'package:video_player/video_player.dart';
+
 import 'login_screen.dart';
 
 class RegisterScreen extends StatefulWidget {
@@ -22,6 +24,64 @@ class _RegisterScreenState extends State<RegisterScreen> {
   bool isLoading = false;
   bool obscurePassword = true;
   bool obscureConfirmPassword = true;
+
+  VideoPlayerController? _videoController;
+
+  @override
+  void initState() {
+    super.initState();
+    _initializeVideo();
+  }
+
+  Future<void> _initializeVideo() async {
+    final controller = VideoPlayerController.asset(
+      'assets/videos/career_background.mp4',
+    );
+    _videoController = controller;
+    try {
+      await controller.initialize();
+      if (!mounted) return;
+      await controller.setLooping(true);
+      if (!mounted) return;
+      await controller.setVolume(0);
+      if (!mounted) return;
+      await controller.play();
+      if (mounted) setState(() {});
+    } catch (e) {
+      debugPrint('Registration background video unavailable: $e');
+    }
+  }
+
+  Widget _videoBackground() {
+    final video = _videoController;
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        if (video != null && video.value.isInitialized)
+          FittedBox(
+            fit: BoxFit.cover,
+            child: SizedBox(
+              width: video.value.size.width,
+              height: video.value.size.height,
+              child: VideoPlayer(video),
+            ),
+          ),
+        DecoratedBox(
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [
+                const Color(0xFF02120D).withValues(alpha: 0.85),
+                const Color(0xFF06432D).withValues(alpha: 0.65),
+                const Color(0xFF02120D).withValues(alpha: 0.85),
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
+  }
 
   Future<void> register() async {
     final firstName = firstNameController.text.trim();
@@ -244,6 +304,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
     passwordController.dispose();
     confirmPasswordController.dispose();
 
+    _videoController?.dispose();
     super.dispose();
   }
 
@@ -323,6 +384,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
       ),
       child: Stack(
         children: [
+          Positioned.fill(child: _videoBackground()),
           Positioned(
             top: -100,
             right: -80,
@@ -355,24 +417,13 @@ class _RegisterScreenState extends State<RegisterScreen> {
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Container(
-                    width: 105,
-                    height: 105,
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(30),
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.black.withValues(alpha:0.12),
-                          blurRadius: 30,
-                          offset: const Offset(0, 15),
-                        ),
-                      ],
-                    ),
-                    child: const Icon(
-                      Icons.person_add_alt_1_rounded,
-                      size: 55,
-                      color: Color(0xFF059669),
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(30),
+                    child: Image.asset(
+                      'assets/images/careerwise_logo.png',
+                      width: 130,
+                      height: 130,
+                      fit: BoxFit.contain,
                     ),
                   ),
 
@@ -484,70 +535,52 @@ class _RegisterScreenState extends State<RegisterScreen> {
   // ============================================================
 
   Widget _buildMobileHeader() {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.fromLTRB(
-        25,
-        50,
-        25,
-        35,
-      ),
-      decoration: const BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [
-            Color(0xFF065F46),
-            Color(0xFF059669),
-            Color(0xFF10B981),
-          ],
-        ),
-        borderRadius: BorderRadius.only(
-          bottomLeft: Radius.circular(35),
-          bottomRight: Radius.circular(35),
-        ),
-      ),
-      child: Column(
+    return ClipRRect(
+      borderRadius: const BorderRadius.vertical(bottom: Radius.circular(35)),
+      child: Stack(
         children: [
+          Positioned.fill(child: _videoBackground()),
           Container(
-            width: 76,
-            height: 76,
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(23),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha:0.12),
-                  blurRadius: 20,
-                  offset: const Offset(0, 8),
+            width: double.infinity,
+            padding: const EdgeInsets.fromLTRB(
+              25,
+              50,
+              25,
+              35,
+            ),
+            child: Column(
+              children: [
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(23),
+                  child: Image.asset(
+                    'assets/images/careerwise_logo.png',
+                    width: 90,
+                    height: 90,
+                    fit: BoxFit.contain,
+                  ),
+                ),
+
+                const SizedBox(height: 17),
+
+                const Text(
+                  'Join CareerWise',
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: 30,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+
+                const SizedBox(height: 7),
+
+                Text(
+                  'Start building your career journey.',
+                  style: TextStyle(
+                    color: Colors.white.withValues(alpha:0.88),
+                    fontSize: 14,
+                  ),
                 ),
               ],
-            ),
-            child: const Icon(
-              Icons.person_add_alt_1_rounded,
-              size: 40,
-              color: Color(0xFF059669),
-            ),
-          ),
-
-          const SizedBox(height: 17),
-
-          const Text(
-            'Join CareerWise',
-            style: TextStyle(
-              color: Colors.white,
-              fontSize: 30,
-              fontWeight: FontWeight.w800,
-            ),
-          ),
-
-          const SizedBox(height: 7),
-
-          Text(
-            'Start building your career journey.',
-            style: TextStyle(
-              color: Colors.white.withValues(alpha:0.88),
-              fontSize: 14,
             ),
           ),
         ],

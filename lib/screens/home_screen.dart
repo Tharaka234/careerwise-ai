@@ -155,7 +155,15 @@ class HomeScreen extends StatelessWidget {
               ),
             ],
           ),
-          child: const Icon(Icons.auto_awesome, color: Colors.white, size: 26),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(15),
+            child: Image.asset(
+              'assets/images/careerwise_logo.png',
+              width: 48,
+              height: 48,
+              fit: BoxFit.contain,
+            ),
+          ),
         ),
         const SizedBox(width: 12),
         Expanded(
